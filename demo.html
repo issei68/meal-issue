@@ -28,18 +28,32 @@ h1{font-size:clamp(22px,5.6vw,28px);font-weight:900;line-height:1.45;margin:0 0 
 .opt.on{border-color:var(--g);background:var(--leaf);font-weight:700}
 .opt.on:after{content:" ✓";color:var(--g)}
 .hint{font-size:14px;color:var(--sub);margin:-12px 0 10px}
-.next{display:block;width:100%;background:var(--g);color:var(--onG);border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;margin-top:18px;cursor:pointer;font-family:inherit}
+.grp{font-size:14px;font-weight:700;color:var(--sub);margin:18px 0 4px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .opt{display:inline-block;width:auto;margin:0;padding:10px 14px;font-size:16px}
+.next{display:block;width:100%;background:var(--g);color:var(--onG);border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;margin-top:22px;cursor:pointer;font-family:inherit}
 .next:disabled{opacity:.35;cursor:default}
 .tag{display:inline-block;background:var(--leaf);color:var(--gd);border-radius:8px;padding:3px 10px;font-size:13.5px;margin:0 6px 8px 0;font-weight:700}
 .sample{display:inline-block;background:var(--yolk);color:#2B2000;font-size:12px;border-radius:6px;padding:1px 8px;margin-left:10px;font-weight:700;vertical-align:middle;letter-spacing:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 20px 18px;margin:18px 0}
+.kind{font-size:13px;font-weight:700;color:var(--g);margin:0 0 2px}
 .card h2{font-size:20px;font-weight:900;margin:0 0 6px;line-height:1.45}
 .meta{font-size:13.5px;color:var(--sub);margin-bottom:10px;line-height:1.7}
-.card ol{margin:8px 0 14px;padding-left:22px}
+.mix{background:var(--leaf);border-radius:10px;padding:10px 14px;font-size:15px;margin:6px 0 4px}
+.mix b{color:var(--gd)}
+.card ol{margin:8px 0 6px;padding-left:22px}
 .card li{margin:2px 0}
-.tmr{border-top:1px dashed var(--line);padding-top:12px;font-size:15px}
-.tmr b{color:var(--g)}
+.safe{font-weight:700}
+.tip{border-top:1px dashed var(--line);padding-top:12px;margin-top:10px;font-size:15px}
+.tip b{color:var(--g)}
+.other{margin:4px 0 0}
+.other p{font-size:14px;color:var(--sub);margin:0 0 8px}
+.sw{background:var(--card);border:1.5px solid var(--line);color:var(--ink);border-radius:10px;padding:7px 12px;margin:0 6px 8px 0;font-size:15px;font-family:inherit;font-weight:700;cursor:pointer}
+.sw:hover{border-color:var(--g)}
+.sw.on{background:var(--g);border-color:var(--g);color:var(--onG)}
 .left{background:var(--leaf);border-radius:12px;padding:12px 16px;font-size:15px;margin:8px 0 0}
+.left p{margin:0}
+.left p+p{margin-top:6px}
 .note{font-size:13.5px;color:var(--sub)}
 .ask{background:var(--gd);color:var(--paper);border-radius:20px;padding:26px 22px;margin-top:28px;text-align:center}
 .yn button{background:transparent;border:1.5px solid #9FC9B0;color:var(--paper);border-radius:12px;padding:9px 20px;margin:6px;font-size:16px;cursor:pointer;font-family:inherit;font-weight:700}
@@ -59,7 +73,7 @@ h1{font-size:clamp(22px,5.6vw,28px);font-weight:900;line-height:1.45;margin:0 0 
   <div class="bar"><i id="prog"></i></div>
   <div class="step" id="stepno"></div>
   <h1 id="q"></h1>
-  <p class="hint hide" id="hint">3つまで選べます</p>
+  <p class="hint hide" id="hint"></p>
   <div id="opts"></div>
   <button class="next hide" id="next" disabled>次へ</button>
  </div>
@@ -68,7 +82,7 @@ h1{font-size:clamp(22px,5.6vw,28px);font-weight:900;line-height:1.45;margin:0 0 
   <h1>今夜は、これでどうでしょう<span class="sample">サンプル</span></h1>
   <div id="tags"></div>
   <div id="cards"></div>
-  <p class="note">※ 試作品用のサンプルです。話を聞かせてくださった方の声をもとに、作り直していきます。</p>
+  <p class="note">※ 試作品用のサンプルです。分量と加熱時間は目安です。話を聞かせてくださった方の声をもとに、作り直していきます。</p>
   <div class="ask">
    <p style="margin:0 0 6px;font-weight:bold">疲れて帰った夜に、これは役に立ちそうですか？</p>
    <div class="yn"><button data-v="yes">役に立ちそう</button><button data-v="no">あまり役に立たない</button></div>
@@ -80,114 +94,164 @@ h1{font-size:clamp(22px,5.6vw,28px);font-weight:900;line-height:1.45;margin:0 0 
 </div>
 
 <script>
-// ===== 質問（ルール表の左側）。②の食材だけ3つまで選べる =====
+// ===== 質問 =====
+// ①肉は1つ、②野菜は複数（なしでもOK）、③調味料は複数（2つのグループに分けて表示、最初は空）
+const MEATS = [["bara","豚バラ"],["koma","豚こま"],["mune","鶏むね"],["momo","鶏もも"]];
+const VEGS  = [["moyashi","もやし"],["cabbage","キャベツ"],["onion","玉ねぎ"],["negi","ねぎ"]];
+const SEAS_COMMON = [["shoyu","醤油"],["sake","酒"],["mirin","みりん"],["sugar","砂糖"],["salt","塩"],["pepper","こしょう"],["mayo","マヨネーズ"],["ketchup","ケチャップ"]];
+const SEAS_SOME   = [["sesame","ごま油"],["ponzu","ポン酢"],["mentsuyu","めんつゆ"],["oyster","オイスターソース"],["wasabi","わさび（チューブ）"],["karashi","からし（チューブ）"],["shichimi","七味唐辛子"],["garlic","にんにく（チューブ）"]];
 const QUESTIONS = [
- {key:"base", q:"主食は何がある？", opts:[["rice","冷凍ご飯"],["pasta","パスタ"],["udon","冷凍うどん"],["none","主食はなし（おかずだけ）"]]},
- {key:"food", multi:3, q:"冷蔵庫にある食材は？", opts:[["moyashi","もやし"],["chicken","鶏むね肉"],["cabbage","キャベツ"],["pork","豚肉"],["onion","玉ねぎ"]]},
- {key:"seas", q:"家にある調味料は？", opts:[["1","塩こしょうだけ"],["2","醤油もある"],["3","ほぼ何でもある（ごま油・ポン酢・めんつゆなど）"]]}
+ {key:"meat", q:"冷蔵庫にあるお肉は？", opts:MEATS},
+ {key:"veg",  multi:true, allowNone:true, q:"冷蔵庫にある野菜は？", hint:"いくつでも選べます。ないときは、そのまま「次へ」", opts:VEGS},
+ {key:"seas", multi:true, q:"家にある調味料は？", hint:"あるものを全部選んでください", groups:[["よくある調味料",SEAS_COMMON],["人によってある調味料",SEAS_SOME]]}
 ];
-const FOODNAME = Object.fromEntries(QUESTIONS[1].opts);
-const BASENAME = {rice:"冷凍ご飯",pasta:"パスタ",udon:"冷凍うどん"};
-// ===== 献立のサンプル（試作品用）
-// base＝使う主食（null はおかず）、foods＝使う食材、seas＝必要な調味料の段階 1:塩こしょう 2:＋醤油 3:その他
-const MEALS = [
- // --- 主食と一緒に1品で完結する献立 ---
- {base:"rice",foods:["pork"],seas:2,time:10,name:"豚丼風",wash:"フライパン1つ・どんぶり1つ",steps:["冷凍ご飯をレンジで温める","豚肉を焼き、醤油をからめてご飯にのせる"],tmr:"豚肉が残ったら、1回分ずつラップで包んで冷凍に"},
- {base:"rice",foods:["chicken"],seas:1,time:15,name:"鶏むね肉の塩こしょう丼",wash:"フライパン1つ・包丁・まな板・どんぶり1つ",steps:["鶏むね肉を薄めのそぎ切りにし、塩こしょうで焼く","温めた冷凍ご飯にのせる"],tmr:"鶏むね肉が残ったら、1回分ずつ冷凍。次は醤油焼きにできます"},
- {base:"rice",foods:["pork","cabbage"],seas:1,time:10,name:"豚キャベツ炒め丼",wash:"フライパン1つ・包丁・まな板・どんぶり1つ",steps:["キャベツをざく切りにし、豚肉と一緒に炒める","塩こしょうで味をつけ、温めた冷凍ご飯にのせる"],tmr:"キャベツが残ったら、明日は塩もみに"},
- {base:"rice",foods:["pork","moyashi"],seas:2,time:10,name:"豚もやし丼",wash:"フライパン1つ・どんぶり1つ",steps:["豚肉を炒め、もやしを加えてさっと炒める","醤油で味をつけ、温めた冷凍ご飯にのせる"],tmr:"もやしは傷みやすいので、今日使い切るのがおすすめです"},
- {base:"rice",foods:["pork","onion"],seas:3,time:15,name:"豚肉と玉ねぎの生姜焼き丼",wash:"フライパン1つ・包丁・まな板・どんぶり1つ",steps:["玉ねぎを薄切りにし、豚肉と一緒に焼く","醤油・みりん・チューブの生姜をからめ、温めた冷凍ご飯にのせる"],tmr:"玉ねぎは日持ちするので、残ったら明日の炒め物やパスタに"},
- {base:"rice",foods:["chicken","onion"],seas:2,time:15,name:"鶏むね肉と玉ねぎの醤油炒め丼",wash:"フライパン1つ・包丁・まな板・どんぶり1つ",steps:["鶏むね肉を細めに切り、薄切りの玉ねぎと炒める","醤油で味をつけ、温めた冷凍ご飯にのせる"],tmr:"鶏むね肉が残ったら、1回分ずつ冷凍に"},
- {base:"pasta",foods:["cabbage"],seas:1,time:15,name:"キャベツの塩パスタ",wash:"鍋1つ・フライパン1つ・包丁・まな板",steps:["パスタをゆで、ゆで上がる1分前にざく切りのキャベツも入れる","湯を切り、塩こしょうで味をつける"],tmr:"キャベツが残ったら、明日は塩もみか醤油炒めに"},
- {base:"pasta",foods:["moyashi"],seas:1,time:15,name:"もやしの塩こしょうパスタ",wash:"鍋1つ・フライパン1つ",steps:["パスタをゆでる","もやしを炒め、パスタと合わせて塩こしょうで味をつける"],tmr:"もやしは傷みやすいので、今日使い切るのがおすすめです"},
- {base:"pasta",foods:["onion"],seas:1,time:15,name:"玉ねぎの塩こしょうパスタ",wash:"鍋1つ・フライパン1つ・包丁・まな板",steps:["パスタをゆでる","薄切りの玉ねぎをしんなりするまで炒め、パスタと合わせて塩こしょうで味をつける"],tmr:"玉ねぎは日持ちします。残ったら明日の丼や炒め物に"},
- {base:"pasta",foods:["pork","cabbage"],seas:2,time:15,name:"豚肉とキャベツの醤油パスタ",wash:"鍋1つ・フライパン1つ・包丁・まな板",steps:["パスタをゆでる","豚肉とざく切りのキャベツを炒め、パスタと合わせて醤油で味をつける"],tmr:"キャベツが残ったら、明日は塩もみに"},
- {base:"pasta",foods:["chicken","onion"],seas:3,time:15,name:"鶏むね肉と玉ねぎのコンソメパスタ",wash:"鍋1つ・フライパン1つ・包丁・まな板",steps:["パスタをゆでる","鶏むね肉と玉ねぎを炒め、ゆで汁少しとコンソメを加えてパスタとからめる"],tmr:"鶏むね肉が残ったら、1回分ずつ冷凍に"},
- {base:"udon",foods:[],seas:1,time:5,name:"塩こしょう焼きうどん",wash:"フライパン1つ",steps:["冷凍うどんをレンジで解凍する","フライパンで炒め、塩こしょうで味をつける"],tmr:"冷凍うどんは日持ちします。野菜が余った日に一緒に炒めると使い切れます"},
- {base:"udon",foods:["moyashi"],seas:1,time:10,name:"もやし入り塩焼きうどん",wash:"フライパン1つ",steps:["冷凍うどんをレンジで解凍する","もやしを炒め、うどんを加えて塩こしょうで味をつける"],tmr:"もやしは傷みやすいので、今日うどんと一緒に使い切るのがおすすめです"},
- {base:"udon",foods:["cabbage"],seas:2,time:10,name:"キャベツ入り醤油焼きうどん",wash:"フライパン1つ・包丁・まな板",steps:["冷凍うどんをレンジで解凍し、キャベツをざく切りにする","キャベツを炒め、うどんを加えて醤油で味をつける"],tmr:"キャベツが残ったら、明日は塩もみに"},
- {base:"udon",foods:["pork"],seas:3,time:10,name:"豚肉のめんつゆうどん",wash:"鍋1つ・どんぶり1つ",steps:["鍋で豚肉をさっと煮て、めんつゆで味をつける","レンジで解凍した冷凍うどんにかける"],tmr:"豚肉が残ったら、1回分ずつ冷凍。明日は醤油焼きにできます"},
- {base:"udon",foods:["chicken"],seas:2,time:15,name:"鶏むね肉の醤油焼きうどん",wash:"フライパン1つ・包丁・まな板",steps:["鶏むね肉を細めに切って炒める","レンジで解凍した冷凍うどんを加え、醤油で味をつける"],tmr:"鶏むね肉が残ったら、1回分ずつ冷凍に"},
- {base:"udon",foods:["pork","onion"],seas:2,time:10,name:"豚肉と玉ねぎの焼きうどん",wash:"フライパン1つ・包丁・まな板",steps:["冷凍うどんをレンジで解凍し、玉ねぎを薄切りにする","豚肉と玉ねぎを炒め、うどんを加えて醤油で味をつける"],tmr:"玉ねぎは日持ちします。残ったら明日の丼やパスタに"},
- // --- おかず（主食と一緒に、または主食なしで） ---
- {base:null,foods:["moyashi"],seas:1,time:5,name:"もやしの塩こしょうレンジ蒸し",wash:"耐熱皿1枚",steps:["耐熱皿にもやしを広げ、塩こしょうをふる","ラップをしてレンジで3分"],tmr:"残ったもやしは、明日レンジで蒸して醤油か塩こしょうで。袋を開けたら早めに使い切るのがおすすめです"},
- {base:null,foods:["moyashi"],seas:2,time:5,name:"もやしのレンジ醤油和え",wash:"耐熱皿1枚",steps:["耐熱皿にもやしを入れ、ラップをしてレンジで3分","水気を切って、醤油をかけて混ぜる"],tmr:"残ったもやしは、明日は塩こしょうでレンジ蒸しに。味を変えると続けて食べても飽きにくくなります"},
- {base:null,foods:["moyashi"],seas:3,time:10,name:"もやしのごま油ナムル",wash:"耐熱皿1枚",steps:["もやしをレンジで3分加熱し、水気を切る","ごま油・塩こしょう・醤油少しで和える"],tmr:"多めに作って、明日の分は冷蔵庫へ。翌日はそのまま副菜になります"},
- {base:null,foods:["chicken"],seas:1,time:10,name:"鶏むね肉の塩こしょう焼き",wash:"フライパン1つ・包丁・まな板",steps:["鶏むね肉を薄めのそぎ切りにする","塩こしょうをふり、フライパンで両面を焼く"],tmr:"使わなかった鶏むね肉は、1回分ずつラップに包んで冷凍。次は醤油焼きにできます"},
- {base:null,foods:["chicken"],seas:2,time:15,name:"鶏むね肉の醤油焼き",wash:"フライパン1つ・包丁・まな板",steps:["鶏むね肉をそぎ切りにして焼く","火が通ったら醤油を回しかけてからめる"],tmr:"残りは1回分ずつ冷凍。明日は塩こしょう焼きにして味を変えられます"},
- {base:null,foods:["chicken"],seas:3,time:15,name:"鶏むね肉のレンジ蒸し ポン酢がけ",wash:"耐熱皿1枚・包丁・まな板",steps:["鶏むね肉に塩こしょうをして耐熱皿にのせる","ラップをしてレンジで加熱し、中まで火を通す","切ってポン酢をかける"],tmr:"多めに作って冷蔵庫へ。明日はほぐして、うどんやサラダにのせられます"},
- {base:null,foods:["cabbage"],seas:1,time:5,name:"塩もみキャベツ",wash:"ボウル1つ・包丁・まな板",steps:["キャベツをざく切りにする","塩をふってもみ、5分ほどおく"],tmr:"キャベツ1玉は、今日は塩もみ、明日は醤油炒め、と味を変えると使い切りやすくなります"},
- {base:null,foods:["cabbage"],seas:2,time:10,name:"キャベツの醤油炒め",wash:"フライパン1つ・包丁・まな板",steps:["キャベツをざく切りにする","フライパンで炒め、醤油で味をつける"],tmr:"残りのキャベツは、明日は塩もみにすれば火を使わずに一品になります"},
- {base:null,foods:["cabbage"],seas:3,time:10,name:"キャベツのコンソメスープ",wash:"鍋1つ・包丁・まな板",steps:["キャベツを食べやすく切り、水と一緒に鍋に入れる","コンソメを入れて、やわらかくなるまで煮る"],tmr:"多めに作れば、明日はそのまま温めるだけ。冷凍うどんを入れてスープうどんにもできます"},
- {base:null,foods:["pork"],seas:1,time:10,name:"豚肉の塩こしょう炒め",wash:"フライパン1つ",steps:["豚肉をフライパンで炒める","塩こしょうで味をつける"],tmr:"使わなかった豚肉は、1回分ずつラップで包んで冷凍。明日は醤油焼きにできます"},
- {base:null,foods:["pork"],seas:2,time:10,name:"豚肉の醤油焼き",wash:"フライパン1つ",steps:["豚肉をフライパンで焼く","醤油を回しかけてからめる"],tmr:"残りは1回分ずつ冷凍。キャベツやもやしと一緒に炒めれば、明日の一品になります"},
- {base:null,foods:["pork"],seas:3,time:10,name:"豚肉の生姜焼き風",wash:"フライパン1つ",steps:["豚肉をフライパンで焼く","醤油・みりん・チューブの生姜を混ぜて、からめる"],tmr:"残りの豚肉は冷凍しておき、明日は塩こしょう炒めに。同じ肉でも味を変えると続けやすくなります"},
- {base:null,foods:["onion"],seas:1,time:10,name:"玉ねぎの塩こしょうレンジ蒸し",wash:"耐熱皿1枚・包丁・まな板",steps:["玉ねぎをくし切りにして耐熱皿に入れる","塩こしょうをふり、ラップをしてレンジで4分"],tmr:"玉ねぎは日持ちします。残ったら明日の炒め物やパスタに"},
- {base:null,foods:["moyashi","cabbage"],seas:1,time:5,name:"もやしとキャベツの塩こしょうレンジ蒸し",wash:"耐熱皿1枚・包丁・まな板",steps:["キャベツをざく切りにし、もやしと一緒に耐熱皿へ","塩こしょうをふり、ラップをしてレンジで4分"],tmr:"野菜2つを一度に使えます。キャベツが残ったら、明日は塩もみに"},
- {base:null,foods:["moyashi","cabbage"],seas:3,time:10,name:"もやしとキャベツのごま油炒め",wash:"フライパン1つ・包丁・まな板",steps:["キャベツをざく切りにする","もやしと一緒にごま油で炒め、塩こしょうと醤油少しで味をつける"],tmr:"残った野菜は、明日うどんにのせれば具だくさんうどんになります"},
- {base:null,foods:["moyashi","pork"],seas:2,time:10,name:"豚もやしの醤油炒め",wash:"フライパン1つ",steps:["豚肉をフライパンで炒める","もやしを加えてさっと炒め、醤油で味をつける"],tmr:"もやしは傷みやすいので今日使い切り、豚肉が残ったら1回分ずつ冷凍に"},
- {base:null,foods:["moyashi","chicken"],seas:1,time:15,name:"鶏むね肉ともやしの塩こしょう炒め",wash:"フライパン1つ・包丁・まな板",steps:["鶏むね肉を細めに切り、フライパンで炒める","火が通ったらもやしを加え、塩こしょうで味をつける"],tmr:"鶏むね肉が残ったら、1回分ずつ冷凍。明日は醤油焼きにできます"},
- {base:null,foods:["pork","cabbage"],seas:1,time:10,name:"豚キャベツの塩こしょう炒め",wash:"フライパン1つ・包丁・まな板",steps:["キャベツをざく切りにする","豚肉を炒め、キャベツを加えて、塩こしょうで味をつける"],tmr:"キャベツが残ったら、明日は塩もみか醤油炒めに"},
- {base:null,foods:["pork","cabbage"],seas:3,time:10,name:"豚キャベツの味噌炒め",wash:"フライパン1つ・包丁・まな板",steps:["キャベツをざく切りにする","豚肉とキャベツを炒め、味噌と少しの水を混ぜたものでからめる"],tmr:"キャベツが残ったら、明日はコンソメスープにすると一気に使えます"},
- {base:null,foods:["chicken","cabbage"],seas:3,time:15,name:"鶏むね肉とキャベツのレンジ蒸し ポン酢がけ",wash:"耐熱皿1枚・包丁・まな板",steps:["キャベツをざく切りにして耐熱皿に敷き、薄く切った鶏むね肉をのせる","塩こしょうをふり、ラップをしてレンジで加熱し、中まで火を通す","ポン酢をかける"],tmr:"火を使わず、洗い物も少なめ。キャベツが残ったら明日は塩もみに"},
- {base:null,foods:["pork","onion"],seas:2,time:10,name:"豚肉と玉ねぎの醤油炒め",wash:"フライパン1つ・包丁・まな板",steps:["玉ねぎを薄切りにする","豚肉と玉ねぎを炒め、醤油で味をつける"],tmr:"玉ねぎは日持ちします。残ったら明日のパスタや丼に"}
+const NAME = Object.fromEntries([...MEATS,...VEGS,...SEAS_COMMON,...SEAS_SOME]);
+
+// ===== 味付けのサンプル（試作品用） =====
+// need＝必要な調味料、needVeg＝必要な野菜、off＝火を止めてから絡める、opt＝持っていれば足す
+const SAUCES = [
+ {id:"teriyaki", name:"てりやき", need:["shoyu","sake","mirin","sugar"], mix:"醤油・酒・みりん 各大さじ1、砂糖 小さじ1", veg:false},
+ {id:"negishio", name:"ねぎ塩", need:["salt","pepper"], needVeg:["negi"], mix:"刻んだねぎ 5cm分、塩 ひとつまみ、こしょう 少々、水 大さじ1", opt:{garlic:"にんにく（チューブ）1cm"}, veg:true},
+ {id:"mayopon", name:"マヨポン酢", need:["mayo","ponzu"], mix:"マヨネーズ・ポン酢 各大さじ1", opt:{garlic:"にんにく（チューブ）1cm"}, veg:true},
+ {id:"chuka", name:"中華風", need:["oyster","sake","garlic","pepper"], mix:"オイスターソース・酒 各大さじ1、にんにく（チューブ）1cm、こしょう 少々", veg:false},
+ {id:"shioninniku", name:"塩にんにく", need:["salt","pepper","garlic"], mix:"にんにく（チューブ）2cm、塩 ひとつまみ、こしょう 少々、水 大さじ1", veg:false},
+ {id:"mayoshoyu", name:"マヨ醤油", need:["mayo","shoyu"], mix:"マヨネーズ 大さじ1、醤油 小さじ1", veg:true},
+ {id:"wasabishoyu", name:"わさび醤油", need:["wasabi","shoyu"], mix:"醤油 大さじ1、わさび（チューブ）1cm", off:true, veg:true},
+ {id:"karashishoyu", name:"からし醤油", need:["karashi","shoyu"], mix:"醤油 大さじ1、からし（チューブ）1cm", off:true, veg:true},
+ {id:"shiokosho", name:"塩こしょう", need:["salt","pepper"], mix:"塩 ひとつまみ、こしょう 少々", sprinkle:true, veg:true}
 ];
+
+// ===== 野菜のおかず用の味付け（あっさりめ。メインとは別の味にする） =====
+// only＝その野菜だけに出す（もやしはナムル）、opt＝持っていれば足す、main＝このメインの日は出さない（似た味になるため）
+const VEG_SAUCES = [
+ {id:"n_shio", name:"塩ナムル", only:["moyashi"], need:["sesame","salt"], mix:"ごま油 小さじ1、塩 ひとつまみ", opt:{garlic:"にんにく（チューブ）少し"}, main:["shiokosho","shioninniku","negishio"]},
+ {id:"n_shoyu", name:"醤油ナムル", only:["moyashi"], need:["sesame","shoyu"], mix:"ごま油・醤油 各小さじ1", opt:{garlic:"にんにく（チューブ）少し"}},
+ {id:"n_piri", name:"ピリ辛ナムル", only:["moyashi"], need:["sesame","shoyu","shichimi"], mix:"ごま油・醤油 各小さじ1、七味唐辛子 少々"},
+ {id:"n_tsuyu", name:"めんつゆナムル", only:["moyashi"], need:["sesame","mentsuyu"], mix:"ごま油 小さじ1、めんつゆ（3倍濃縮）小さじ1"},
+ {id:"n_pon", name:"ポン酢ナムル", only:["moyashi"], need:["sesame","ponzu"], mix:"ごま油 小さじ1、ポン酢 小さじ2"},
+ {id:"v_pon", name:"ポン酢和え", need:["ponzu"], mix:"ポン酢 小さじ2"},
+ {id:"v_tsuyu", name:"めんつゆ和え", need:["mentsuyu"], mix:"めんつゆ（3倍濃縮）小さじ1"},
+ {id:"v_wasabi", name:"わさび醤油和え", need:["wasabi","shoyu"], mix:"醤油 小さじ1、わさび（チューブ）少し", main:"wasabishoyu"},
+ {id:"v_karashi", name:"からし醤油和え", need:["karashi","shoyu"], mix:"醤油 小さじ1、からし（チューブ）少し", main:"karashishoyu"}
+];
+
+// ===== レンジで作る野菜のおかず（試作品用）。並び順＝先に使い切りたい順 =====
+const VEGDISH = {
+ moyashi:{cut:"もやしは洗って水気を切り、そのまま耐熱皿へ", time:"600Wで2〜3分", after:"出た水気を切る", tmr:"もやしは傷みやすいので、袋を開けたら今日使い切るのがおすすめです"},
+ cabbage:{cut:"キャベツをざく切りにして耐熱皿へ", time:"600Wで2〜3分", after:"しんなりしたら水気を軽く切る", tmr:"キャベツは、明日は肉と一緒に焼くと残りを減らせます"},
+ negi:{cut:"ねぎを4cmくらいに切って耐熱皿へ", time:"600Wで2分ほど", after:"やわらかくなったらOK", tmr:"ねぎは、刻んで冷凍しておくと、次のねぎ塩にそのまま使えます"},
+ onion:{cut:"玉ねぎをくし切りにして耐熱皿へ", time:"600Wで3〜4分", after:"しんなりして甘みが出たらOK", tmr:"玉ねぎは日持ちするので、急がず最後に使って大丈夫です"}
+};
+const VEG_ORDER = ["moyashi","cabbage","negi","onion"];
+
 // ===== 画面の動き =====
 const ans = {}; let i = 0;
 const $ = id => document.getElementById(id);
-function esc(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+function makeBtn(v,label,picked,Q,inChips){
+ const b=document.createElement("button"); b.className="opt"; b.textContent=label;
+ b.onclick=()=>{
+  if(!Q.multi){ ans[Q.key]={v,label}; next(); return; }
+  const k=picked.indexOf(v);
+  if(k>=0){picked.splice(k,1); b.classList.remove("on");} else {picked.push(v); b.classList.add("on");}
+  $("next").disabled = !Q.allowNone && picked.length===0;
+ };
+ return b;
+}
 function show(){
- const Q = QUESTIONS[i];
- $("prog").style.width = ((i+1)/QUESTIONS.length*100)+"%";
- $("stepno").textContent = "質問 "+(i+1)+" / "+QUESTIONS.length;
- $("q").textContent = Q.q;
- $("opts").innerHTML = "";
- $("hint").classList.toggle("hide", !Q.multi);
- $("next").classList.toggle("hide", !Q.multi);
- const picked = [];
- Q.opts.forEach(([v,label])=>{
-  const b = document.createElement("button"); b.className="opt"; b.textContent=label;
-  b.onclick = ()=>{
-   if(Q.multi){
-    const k = picked.indexOf(v);
-    if(k>=0){picked.splice(k,1); b.classList.remove("on");}
-    else if(picked.length<Q.multi){picked.push(v); b.classList.add("on");}
-    $("next").disabled = picked.length===0;
-    return;
-   }
-   ans[Q.key]={v,label}; i++; (i<QUESTIONS.length)?show():result();
-  };
-  $("opts").appendChild(b);
- });
+ const Q=QUESTIONS[i];
+ $("prog").style.width=((i+1)/QUESTIONS.length*100)+"%";
+ $("stepno").textContent="質問 "+(i+1)+" / "+QUESTIONS.length;
+ $("q").textContent=Q.q;
+ $("hint").textContent=Q.hint||""; $("hint").classList.toggle("hide",!Q.hint);
+ $("next").classList.toggle("hide",!Q.multi);
+ $("opts").innerHTML="";
+ const picked=[];
+ if(Q.groups){
+  Q.groups.forEach(([title,opts])=>{
+   const h=document.createElement("p"); h.className="grp"; h.textContent=title; $("opts").appendChild(h);
+   const box=document.createElement("div"); box.className="chips";
+   opts.forEach(([v,label])=>box.appendChild(makeBtn(v,label,picked,Q)));
+   $("opts").appendChild(box);
+  });
+ } else {
+  Q.opts.forEach(([v,label])=>$("opts").appendChild(makeBtn(v,label,picked,Q)));
+ }
  if(Q.multi){
-  $("next").disabled = true;
-  $("next").onclick = ()=>{ ans[Q.key]={v:picked.slice(),label:picked.map(x=>FOODNAME[x]).join("・")}; i++; (i<QUESTIONS.length)?show():result(); };
+  $("next").disabled=!Q.allowNone;
+  $("next").onclick=()=>{ ans[Q.key]={v:picked.slice(), label:picked.length?picked.map(x=>NAME[x]).join("・"):"野菜なし"}; next(); };
  }
  window.scrollTo(0,0);
 }
-// ルール：選んだ食材だけで作れる → 持っている調味料で作れる → 選んだ主食を使う1品を先に（主食なしならおかずだけ）
-// → 選んだ食材を多く使うものを先に → 調味料を多く使えるものを先に
-function pick(base, foods, s){
- return MEALS.filter(m=>m.foods.every(f=>foods.includes(f)) && m.seas<=s && (m.base===null || m.base===base))
-  .sort((a,b)=>((b.base===base)-(a.base===base)) || (b.foods.length-a.foods.length) || (b.seas-a.seas) || (a.time-b.time))
-  .slice(0,2);
+function next(){ i++; (i<QUESTIONS.length)?show():result(); }
+
+// ルール：持っている調味料（と野菜）で作れる味付けだけを、SAUCES の並び順で出す
+function usable(){
+ const s=ans.seas.v, v=ans.veg.v;
+ return SAUCES.filter(x=>x.need.every(n=>s.includes(n)) && (x.needVeg||[]).every(n=>v.includes(n)));
 }
+// opt にある調味料を持っていれば、合わせ調味料に足す（例：ねぎ塩・マヨポン酢 ＋ にんにく）
+function mixText(sc){
+ const s=ans.seas.v, add=Object.entries(sc.opt||{}).filter(([k])=>s.includes(k)).map(([,t])=>t);
+ return sc.mix+(add.length?"、"+add.join("、"):"");
+}
+let current=null, currentVeg=null;
 function result(){
  $("quiz").classList.add("hide"); $("result").classList.remove("hide");
- $("tags").innerHTML = Object.values(ans).map(a=>'<span class="tag">'+esc(a.label)+'</span>').join("");
- const base = ans.base.v, foods = ans.food.v, s = +ans.seas.v;
- const list = pick(base, foods, s);
- const used = new Set(list.flatMap(m=>m.foods));
- const left = foods.filter(f=>!used.has(f)).map(f=>FOODNAME[f]);
- $("cards").innerHTML = list.map(m=>{
-  const uses = (m.base?[BASENAME[m.base]]:[]).concat(m.foods.map(f=>FOODNAME[f])).join("・");
-  const withBase = (!m.base && base!=="none") ? '<div class="meta">'+esc(BASENAME[base])+'と一緒にどうぞ</div>' : '';
-  return '<div class="card"><h2>'+esc(m.name)+'</h2>'+
-  '<div class="meta">約'+m.time+'分｜使うもの：'+esc(uses)+'｜洗い物：'+esc(m.wash)+'</div>'+ withBase +
-  '<ol>'+m.steps.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ol>'+
-  '<div class="tmr"><b>残った食材は明日：</b>'+esc(m.tmr)+'</div></div>';}).join("")
-  + (left.length ? '<p class="left">今回の献立で使わなかった食材：<b>'+esc(left.join("・"))+'</b>（明日の候補にどうぞ）</p>' : '');
+ $("tags").innerHTML=[ans.meat.label, ans.veg.label, ans.seas.v.length+"種類の調味料"].map(t=>'<span class="tag">'+esc(t)+'</span>').join("");
+ const list=usable();
+ current=list.length?list[0].id:null;
+ draw();
  window.scrollTo(0,0);
+}
+function draw(){
+ const list=usable(), meat=ans.meat.v, vegs=ans.veg.v, s=ans.seas.v;
+ if(!list.length){
+  $("cards").innerHTML='<div class="card"><h2>選んだ調味料で作れる味付けが、まだ用意できていません</h2><p style="margin:0">試作品のため、味付けの数が限られています。たとえば「醤油」と「マヨネーズ」、または「塩」と「こしょう」があれば提案できます。どんな調味料で食べたいか、ぜひ聞かせてください。</p></div>';
+  return;
+ }
+ const sc=list.find(x=>x.id===current)||list[0];
+ const isChicken = meat==="mune"||meat==="momo";
+ const cut = isChicken ? NAME[meat]+"を一口大に切る" : NAME[meat]+"は大きければ食べやすく切る";
+ const oil = meat==="bara" ? "フライパンを中火で温め、油はひかずに肉を広げて焼く" : "フライパンに油を少しひいて中火で温め、肉を広げて焼く";
+ const steps=[
+  sc.sprinkle ? null : "合わせ調味料を先に混ぜておく",
+  cut,
+  oil,
+  isChicken ? '<span class="safe">焼き色がついたら返し、中の赤みがなくなるまで焼く</span>' : "焼き色がついたら返して、全体に火を通す",
+  sc.sprinkle ? "塩とこしょうをふり、全体を混ぜて完成" : sc.off ? "火を止めてから合わせ調味料を入れ、全体にからめて完成" : "合わせ調味料を入れて、全体にからめて完成"
+ ].filter(Boolean);
+ const tip7 = s.includes("shichimi") ? "<li>お好みで七味唐辛子をふる</li>" : "";
+ let html='<div class="card"><p class="kind">メイン（フライパン1つ）</p><h2>'+esc(NAME[meat])+'の'+esc(sc.name)+'</h2>'+
+  '<div class="mix"><b>'+(sc.sprinkle?'味付け：':'合わせ調味料：')+'</b>'+esc(mixText(sc))+'</div>'+
+  '<ol>'+steps.map(x=>'<li>'+x+'</li>').join("")+tip7+'</ol>'+
+  '<div class="other"><p>同じ焼き方のまま、味付けだけ変えられます</p>'+
+  list.map(x=>'<button class="sw'+(x.id===sc.id?' on':'')+'" data-id="'+x.id+'">'+esc(x.name)+'</button>').join("")+'</div></div>';
+
+ // 野菜のおかず：使い切りたい順に1つ選ぶ（ねぎ塩でねぎを使うときは、ねぎ以外を優先）
+ const usedVeg = (sc.needVeg||[]).slice();
+ const side = VEG_ORDER.filter(v=>vegs.includes(v) && !usedVeg.includes(v))[0];
+ if(side){
+  // メインと同じ味にしない。もやしはナムルを先に出す
+  const vl = VEG_SAUCES.filter(x=>(!x.only||x.only.includes(side)) && x.need.every(n=>s.includes(n)) && ![].concat(x.main||[]).includes(sc.id));
+  const vsc = vl.find(x=>x.id===currentVeg) || vl[0];
+  const d=VEGDISH[side];
+  html+='<div class="card"><p class="kind">野菜のおかず（レンジ）</p><h2>'+esc(NAME[side])+(vsc?'の'+esc(vsc.name):'のレンジ蒸し')+'</h2>'+
+   (vsc?'<div class="mix"><b>和える調味料：</b>'+esc(mixText(vsc))+'</div>':'')+
+   '<ol><li>'+esc(d.cut)+'</li><li>ラップをして、'+esc(d.time)+'加熱する</li><li>'+esc(d.after)+'</li><li>'+(vsc?'調味料と和える':'そのまま、または好きな調味料をかけて食べる')+'</li></ol>'+
+   (side==="moyashi" && !s.includes("sesame") ? '<div class="tip"><b>ごま油があれば：</b>もやしはナムルにできます</div>' : '')+
+   (vl.length>1 ? '<div class="other"><p>野菜の味付けも変えられます</p>'+vl.map(x=>'<button class="sw sv'+(x.id===vsc.id?' on':'')+'" data-id="'+x.id+'">'+esc(x.name)+'</button>').join("")+'</div>' : '')+
+   '</div>';
+ }
+ // 残った野菜の明日
+ const rest = vegs.filter(v=>v!==side && !usedVeg.includes(v));
+ const usedNow = [...new Set([side].concat(usedVeg).filter(Boolean))];
+ const lines = usedNow.map(v=>'<p><b>'+esc(NAME[v])+'</b>：'+esc(VEGDISH[v].tmr)+'</p>')
+  .concat(rest.map(v=>'<p><b>'+esc(NAME[v])+'</b>（今夜は使わない）：'+esc(VEGDISH[v].tmr)+'</p>'));
+ if(lines.length) html+='<div class="left"><p style="font-weight:700;color:var(--g);margin-bottom:6px">残った野菜は明日</p>'+lines.join("")+'</div>';
+
+ $("cards").innerHTML=html;
+ document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{ if(b.classList.contains("sv")) currentVeg=b.dataset.id; else current=b.dataset.id; draw(); });
 }
 document.querySelectorAll(".yn button").forEach(b=>b.onclick=()=>{
  document.querySelectorAll(".yn button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
